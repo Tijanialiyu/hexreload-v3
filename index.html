@@ -3,202 +3,667 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <meta name="theme-color" content="#05080d">
-  <meta name="description"
-    content="HEXRELOAD V3.0 - Cloud-powered website monitoring by HEXWHISPER SYSTEMS.">
+  <meta name="theme-color" content="#050b10">
 
   <title>HEXRELOAD V3.0 | HEXWHISPER SYSTEMS</title>
+
+  <link rel="stylesheet" href="style.css">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css">
+  <style>
+    /* AUTHENTICATION INTERFACE */
+
+    #auth-screen {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+      background:
+        radial-gradient(circle at 15% 20%, #00ff8818, transparent 35%),
+        radial-gradient(circle at 85% 80%, #0077ff20, transparent 35%),
+        #050b10;
+    }
+
+    .auth-wrapper {
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .auth-brand {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .auth-logo {
+      font-family: Orbitron, sans-serif;
+      font-size: 29px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: #00ff9c;
+      text-shadow: 0 0 18px #00ff9c88;
+    }
+
+    .auth-version {
+      font-family: Orbitron, sans-serif;
+      font-size: 10px;
+      letter-spacing: 4px;
+      color: #55cfff;
+      margin-top: 8px;
+    }
+
+    .auth-card {
+      background: rgba(10, 23, 31, .95);
+      border: 1px solid #00ff9c55;
+      border-radius: 18px;
+      padding: 28px 23px;
+      box-shadow:
+        0 0 30px #00ff9c12,
+        0 0 60px #0066ff10;
+    }
+
+    .auth-card h1 {
+      font-family: Orbitron, sans-serif;
+      font-size: 20px;
+      color: #e9ffff;
+      margin: 0 0 8px;
+    }
+
+    .auth-subtitle {
+      color: #91a9b5;
+      font-size: 13px;
+      margin-bottom: 25px;
+      line-height: 1.6;
+    }
+
+    .auth-field {
+      margin-bottom: 17px;
+    }
+
+    .auth-field label {
+      display: block;
+      font-size: 12px;
+      color: #9bb7c4;
+      margin-bottom: 8px;
+    }
+
+    .auth-field input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 14px;
+      border-radius: 9px;
+      border: 1px solid #244451;
+      background: #07141c;
+      color: white;
+      outline: none;
+      font-size: 14px;
+    }
+
+    .auth-field input:focus {
+      border-color: #00ff9c;
+      box-shadow: 0 0 12px #00ff9c22;
+    }
+
+    .password-wrap {
+      position: relative;
+    }
+
+    .password-wrap input {
+      padding-right: 65px;
+    }
+
+    .password-toggle {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 0;
+      background: transparent;
+      color: #00dfff;
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .auth-submit {
+      width: 100%;
+      padding: 15px;
+      border: 0;
+      border-radius: 9px;
+      margin-top: 8px;
+      background: linear-gradient(110deg, #00ff9c, #00bfff);
+      color: #00120d;
+      font-family: Orbitron, sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+
+    .auth-submit:disabled {
+      opacity: .55;
+      cursor: wait;
+    }
+
+    .auth-switch {
+      text-align: center;
+      margin-top: 23px;
+      font-size: 12px;
+      color: #91a9b5;
+    }
+
+    .auth-switch button,
+    .forgot-link {
+      background: none;
+      border: none;
+      color: #00e9ad;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .forgot-row {
+      text-align: right;
+      margin-top: -5px;
+      margin-bottom: 15px;
+    }
+
+    .auth-message {
+      display: none;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .auth-message.error {
+      display: block;
+      color: #ff9aab;
+      background: #ff315018;
+      border: 1px solid #ff315055;
+    }
+
+    .auth-message.success {
+      display: block;
+      color: #83ffc9;
+      background: #00ff9c12;
+      border: 1px solid #00ff9c55;
+    }
+
+    .auth-footer {
+      text-align: center;
+      color: #637d88;
+      font-size: 10px;
+      margin-top: 25px;
+      line-height: 1.8;
+    }
+
+    .auth-screen-hidden {
+      display: none !important;
+    }
+
+    #app-shell {
+      display: none;
+    }
+
+    #app-shell.authenticated {
+      display: block;
+    }
+
+    @media (max-width: 380px) {
+      .auth-card {
+        padding: 22px 17px;
+      }
+
+      .auth-logo {
+        font-size: 24px;
+      }
+    }
+  </style>
 </head>
 
 <body>
 
-  <div id="app">
+  <!-- ==================================
+       AUTHENTICATION
+  =================================== -->
 
-    <header id="topbar">
-      <div class="brand">
-        <div class="brand-symbol">H<span>X</span></div>
-        <div>
-          <h1>HEXRELOAD <span>V3.0</span></h1>
-          <p>HEXWHISPER SYSTEMS</p>
-        </div>
+  <section id="auth-screen">
+
+    <div class="auth-wrapper">
+
+      <div class="auth-brand">
+        <div class="auth-logo">HEXRELOAD</div>
+        <div class="auth-version">SYSTEM V3.0</div>
       </div>
 
-      <button id="menu-toggle" aria-label="Toggle navigation">
-        ☰
-      </button>
-    </header>
+      <!-- LOGIN -->
 
-    <aside id="sidebar">
-      <nav>
-        <button class="nav-link active" data-page="dashboard">
-          ◈ Dashboard
-        </button>
+      <div class="auth-card" id="login-panel">
 
-        <button class="nav-link" data-page="websites">
-          ◎ Website Manager
-        </button>
+        <h1>WELCOME BACK</h1>
 
-        <button class="nav-link" data-page="countdown">
-          ◷ Countdown Center
-        </button>
-
-        <button class="nav-link" data-page="cloud">
-          ☁ Cloud Engine
-        </button>
-
-        <button class="nav-link" data-page="activity">
-          ▤ Activity Logs
-        </button>
-
-        <button class="nav-link" data-page="settings">
-          ⚙ Settings
-        </button>
-      </nav>
-
-      <div class="sidebar-footer">
-        <span>HEXWHISPER</span>
-        <small>SYSTEMS</small>
-        <p>INNOVATION BEYOND LIMITS</p>
-      </div>
-    </aside>
-
-    <main id="main-content">
-
-      <section class="welcome-section">
-        <p class="eyebrow">CYBER OPERATIONS / V3.0</p>
-        <h2>Welcome to <span>HEXRELOAD</span></h2>
-        <p>
-          Your cloud monitoring command centre.
-        </p>
-      </section>
-
-      <section class="status-grid">
-
-        <article class="status-card">
-          <span>☁</span>
-          <div>
-            <small>Cloud Engine</small>
-            <strong id="cloud-status">CONNECTING</strong>
-          </div>
-        </article>
-
-        <article class="status-card">
-          <span>ϟ</span>
-          <div>
-            <small>Scheduler</small>
-            <strong id="scheduler-status">CHECKING</strong>
-          </div>
-        </article>
-
-        <article class="status-card">
-          <span>▤</span>
-          <div>
-            <small>Database</small>
-            <strong id="database-status">CONNECTING</strong>
-          </div>
-        </article>
-
-      </section>
-
-      <section class="countdown-panel">
-
-        <div class="panel-heading">
-          <span>◷</span>
-          NEXT CLOUD CHECK
-        </div>
-
-        <div id="global-countdown">--:--:--</div>
-
-        <p id="next-check-label">
-          Waiting for scheduled tasks...
+        <p class="auth-subtitle">
+          Access your monitoring dashboard.
+          Your cloud operations await.
         </p>
 
-      </section>
+        <div id="login-message" class="auth-message"></div>
 
-      <section class="stats-grid">
+        <form id="login-form">
 
-        <article class="stat-card">
-          <small>WEBSITES</small>
-          <strong id="total-websites">0</strong>
-        </article>
+          <div class="auth-field">
+            <label for="login-email">EMAIL ADDRESS</label>
 
-        <article class="stat-card">
-          <small>RUNNING</small>
-          <strong id="running-websites">0</strong>
-        </article>
-
-        <article class="stat-card">
-          <small>SUCCESSFUL</small>
-          <strong id="successful-checks">0</strong>
-        </article>
-
-        <article class="stat-card">
-          <small>FAILED</small>
-          <strong id="failed-checks">0</strong>
-        </article>
-
-      </section>
-
-      <section class="websites-section">
-
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">MANAGEMENT CENTRE</p>
-            <h2>YOUR WEBSITES</h2>
+            <input
+              type="email"
+              id="login-email"
+              placeholder="Enter your email"
+              autocomplete="email"
+              required
+            >
           </div>
 
-          <button id="add-website" class="primary-button">
-            + ADD WEBSITE
+          <div class="auth-field">
+
+            <label for="login-password">PASSWORD</label>
+
+            <div class="password-wrap">
+
+              <input
+                type="password"
+                id="login-password"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+              >
+
+              <button
+                type="button"
+                class="password-toggle"
+                data-password="login-password"
+              >SHOW</button>
+
+            </div>
+          </div>
+
+          <div class="forgot-row">
+            <button
+              type="button"
+              class="forgot-link"
+              id="show-forgot"
+            >Forgot password?</button>
+          </div>
+
+          <button
+            type="submit"
+            class="auth-submit"
+            id="login-submit"
+          >
+            ACCESS DASHBOARD
+          </button>
+
+        </form>
+
+        <div class="auth-switch">
+          New to HEXRELOAD?
+
+          <button type="button" id="show-register">
+            Create account
           </button>
         </div>
 
-        <div id="website-list">
-          <div class="empty-state">
-            <span>◎</span>
-            <h3>No websites added yet</h3>
-            <p>Add a website to begin monitoring.</p>
+      </div>
+
+      <!-- REGISTER -->
+
+      <div class="auth-card auth-screen-hidden" id="register-panel">
+
+        <h1>CREATE ACCOUNT</h1>
+
+        <p class="auth-subtitle">
+          Create your HEXRELOAD account
+          and manage your monitoring workspace.
+        </p>
+
+        <div id="register-message" class="auth-message"></div>
+
+        <form id="register-form">
+
+          <div class="auth-field">
+            <label for="register-email">EMAIL ADDRESS</label>
+
+            <input
+              type="email"
+              id="register-email"
+              placeholder="Enter your email"
+              autocomplete="email"
+              required
+            >
           </div>
+
+          <div class="auth-field">
+
+            <label for="register-password">PASSWORD</label>
+
+            <div class="password-wrap">
+
+              <input
+                type="password"
+                id="register-password"
+                placeholder="Create a password"
+                autocomplete="new-password"
+                minlength="8"
+                required
+              >
+
+              <button
+                type="button"
+                class="password-toggle"
+                data-password="register-password"
+              >SHOW</button>
+
+            </div>
+          </div>
+
+          <div class="auth-field">
+            <label for="confirm-password">CONFIRM PASSWORD</label>
+
+            <input
+              type="password"
+              id="confirm-password"
+              placeholder="Enter password again"
+              autocomplete="new-password"
+              minlength="8"
+              required
+            >
+          </div>
+
+          <button
+            type="submit"
+            class="auth-submit"
+            id="register-submit"
+          >
+            CREATE MY ACCOUNT
+          </button>
+
+        </form>
+
+        <div class="auth-switch">
+          Already registered?
+
+          <button type="button" id="show-login">
+            Sign in
+          </button>
         </div>
 
-      </section>
+      </div>
 
-      <section class="activity-section">
-        <div class="section-heading">
-          <h2>RECENT ACTIVITY</h2>
-          <button id="view-all-activity">VIEW ALL</button>
+      <!-- PASSWORD RECOVERY -->
+
+      <div class="auth-card auth-screen-hidden" id="forgot-panel">
+
+        <h1>RESET PASSWORD</h1>
+
+        <p class="auth-subtitle">
+          Enter your registered email address.
+          Supabase will send a password recovery link.
+        </p>
+
+        <div id="forgot-message" class="auth-message"></div>
+
+        <form id="forgot-form">
+
+          <div class="auth-field">
+            <label for="forgot-email">EMAIL ADDRESS</label>
+
+            <input
+              type="email"
+              id="forgot-email"
+              placeholder="Your registered email"
+              autocomplete="email"
+              required
+            >
+          </div>
+
+          <button
+            type="submit"
+            class="auth-submit"
+            id="forgot-submit"
+          >
+            SEND RESET LINK
+          </button>
+
+        </form>
+
+        <div class="auth-switch">
+          Remembered your password?
+
+          <button type="button" id="forgot-back">
+            Return to login
+          </button>
         </div>
 
-        <div id="activity-list">
-          <p class="empty-state">
-            No activity recorded yet.
+      </div>
+
+      <div class="auth-footer">
+        HEXWHISPER SYSTEMS<br>
+        CODE × CREATE × CONNECT × CHAOS
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- ==================================
+       MAIN APPLICATION
+  =================================== -->
+
+  <div id="app-shell">
+
+    <header class="topbar">
+
+      <div class="brand">
+        HEXRELOAD <span>V3.0</span>
+      </div>
+
+      <button id="menu-toggle" type="button">
+        ☰
+      </button>
+
+      <button id="logout-button" type="button">
+        LOGOUT
+      </button>
+
+    </header>
+
+    <aside id="sidebar">
+
+      <nav>
+
+        <a href="#dashboard" class="nav-link active">
+          Dashboard
+        </a>
+
+        <a href="#websites" class="nav-link">
+          Website Manager
+        </a>
+
+        <a href="#countdown" class="nav-link">
+          Countdown Center
+        </a>
+
+        <a href="#cloud" class="nav-link">
+          Cloud Engine
+        </a>
+
+        <a href="#activity" class="nav-link">
+          Activity Logs
+        </a>
+
+        <a href="#settings" class="nav-link">
+          Settings
+        </a>
+
+      </nav>
+
+    </aside>
+
+    <main class="main-content">
+
+      <section id="dashboard">
+
+        <div class="welcome-section">
+
+          <h1>COMMAND CENTER</h1>
+
+          <p>
+            Your website monitoring workspace.
           </p>
+
         </div>
+
+        <div class="status-grid">
+
+          <div class="status-card">
+            <span>Cloud Engine</span>
+            <strong id="cloud-status">NOT CONNECTED</strong>
+          </div>
+
+          <div class="status-card">
+            <span>Scheduler</span>
+            <strong id="scheduler-status">NOT DEPLOYED</strong>
+          </div>
+
+          <div class="status-card">
+            <span>Database</span>
+            <strong id="database-status">LOCAL MODE</strong>
+          </div>
+
+        </div>
+
+        <section id="countdown" class="dashboard-panel">
+
+          <h2>GLOBAL COUNTDOWN</h2>
+
+          <div id="global-countdown">
+            00:00:00
+          </div>
+
+          <p id="next-check-label">
+            Waiting for scheduled checks
+          </p>
+
+        </section>
+
+        <div class="stats-grid">
+
+          <div class="stat-card">
+            <span>Total Websites</span>
+            <strong id="total-websites">0</strong>
+          </div>
+
+          <div class="stat-card">
+            <span>Running</span>
+            <strong id="running-websites">0</strong>
+          </div>
+
+          <div class="stat-card">
+            <span>Successful Checks</span>
+            <strong id="successful-checks">—</strong>
+          </div>
+
+          <div class="stat-card">
+            <span>Failed Checks</span>
+            <strong id="failed-checks">—</strong>
+          </div>
+
+        </div>
+
       </section>
 
-      <footer>
-        <h3>HEXRELOAD V3.0</h3>
-        <p>24/7 CLOUD-POWERED MONITORING</p>
-        <p>POWERED BY HEXWHISPER SYSTEMS</p>
-        <strong>CODE × CREATE × CONNECT × CHAOS</strong>
-      </footer>
+      <section id="websites" class="dashboard-panel">
+
+        <div class="section-heading">
+
+          <h2>WEBSITE MANAGER</h2>
+
+          <button id="add-website" type="button">
+            + ADD WEBSITE
+          </button>
+
+        </div>
+
+        <div id="website-list"></div>
+
+      </section>
+
+      <section id="cloud" class="dashboard-panel">
+
+        <h2>CLOUD ENGINE</h2>
+
+        <p>
+          Cloud monitoring will become available
+          after secure Edge Function deployment.
+        </p>
+
+      </section>
+
+      <section id="activity" class="dashboard-panel">
+
+        <div class="section-heading">
+
+          <h2>RECENT ACTIVITY</h2>
+
+          <button id="view-all-activity" type="button">
+            VIEW ALL
+          </button>
+
+        </div>
+
+        <div id="activity-list"></div>
+
+      </section>
+
+      <section id="settings" class="dashboard-panel">
+
+        <h2>ACCOUNT SETTINGS</h2>
+
+        <p id="account-email">Loading account...</p>
+
+        <button id="settings-logout" type="button">
+          SIGN OUT
+        </button>
+
+      </section>
 
     </main>
 
+    <footer>
+      99% CODED BY HEXWHISPER SYSTEMS
+    </footer>
+
   </div>
 
+
+  <!-- SUPABASE LIBRARY -->
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- PROJECT CONFIGURATION -->
+
   <script src="config.js"></script>
+
+  <!-- APPLICATION SCRIPT -->
+
   <script src="script.js"></script>
 
 </body>
