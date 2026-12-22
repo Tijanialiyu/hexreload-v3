@@ -1,857 +1,511 @@
 
-/* ==================================================
-   HEXRELOAD V3.0
-   HEXWHISPER SYSTEMS
-   NEON UNDERGROUND UI V2
-================================================== */
-
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
-
-:root {
-  --bg: #05080e;
-  --surface: #0b121d;
-  --surface2: #101b29;
-
-  --green: #00ff9c;
-  --cyan: #00e5ff;
-  --blue: #367aff;
-  --purple: #a855f7;
-  --pink: #ff38c7;
-
-  --text: #f1f7ff;
-  --muted: #8395a9;
-
-  --border: rgba(0, 229, 255, .17);
-
-  --glow-green: 0 0 20px rgba(0,255,156,.25);
-  --glow-cyan: 0 0 20px rgba(0,229,255,.22);
-
-  --radius: 15px;
-}
-
-/* RESET */
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  min-height: 100vh;
-  font-family: 'Inter', sans-serif;
-  background:
-    radial-gradient(
-      ellipse at 15% 10%,
-      rgba(0,255,156,.07),
-      transparent 35%
-    ),
-    radial-gradient(
-      ellipse at 90% 80%,
-      rgba(91,65,255,.08),
-      transparent 35%
-    ),
-    var(--bg);
-
-  color: var(--text);
-  overflow-x: hidden;
-}
-
-/* BACKGROUND GRID */
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-
-  background-image:
-    linear-gradient(
-      rgba(0,229,255,.025) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      90deg,
-      rgba(0,229,255,.025) 1px,
-      transparent 1px
-    );
-
-  background-size: 35px 35px;
-}
-
-/* GLOBAL */
-
-button,
-input,
-select,
-textarea {
-  font-family: inherit;
-}
-
-button {
-  cursor: pointer;
-  transition: .25s ease;
-}
-
-button:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-/* AUTHENTICATION */
-
-#auth-screen {
-  background:
-    radial-gradient(
-      circle at 20% 20%,
-      rgba(0,255,156,.09),
-      transparent 40%
-    ),
-    radial-gradient(
-      circle at 80% 80%,
-      rgba(168,85,247,.10),
-      transparent 40%
-    ),
-    var(--bg);
-}
-
-.auth-brand {
-  margin-bottom: 32px;
-}
-
-.auth-logo {
-  background: linear-gradient(
-    90deg,
-    var(--green),
-    var(--cyan),
-    var(--purple),
-    var(--pink)
-  );
-
-  background-size: 200% auto;
-
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-
-  animation: logoFlow 5s linear infinite;
-
-  filter: drop-shadow(0 0 12px rgba(0,255,156,.25));
-}
-
-@keyframes logoFlow {
-  to {
-    background-position: 200% center;
-  }
-}
-
-.auth-card {
-  position: relative;
-  overflow: hidden;
-
-  background: linear-gradient(
-    145deg,
-    rgba(17,29,43,.97),
-    rgba(7,13,23,.98)
-  );
-
-  border: 1px solid rgba(0,255,156,.35);
-
-  box-shadow:
-    0 0 30px rgba(0,255,156,.07),
-    0 20px 60px rgba(0,0,0,.4);
-
-  backdrop-filter: blur(20px);
-}
-
-.auth-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 10%;
-  width: 80%;
-  height: 1px;
-
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--green),
-    var(--cyan),
-    transparent
-  );
-}
-
-.auth-card h1 {
-  letter-spacing: 1px;
-}
-
-.auth-field input {
-  transition: .25s ease;
-}
-
-.auth-field input:focus {
-  background: #091b24;
-  border-color: var(--green);
-
-  box-shadow:
-    0 0 0 3px rgba(0,255,156,.08),
-    0 0 18px rgba(0,255,156,.12);
-}
-
-.auth-submit {
-  position: relative;
-  overflow: hidden;
-
-  background: linear-gradient(
-    100deg,
-    var(--green),
-    var(--cyan),
-    #68a4ff
-  );
-
-  box-shadow:
-    0 0 20px rgba(0,255,156,.2);
-}
-
-.auth-submit:active {
-  transform: scale(.98);
-}
-
-.auth-submit:not(:disabled):hover {
-  box-shadow:
-    0 0 28px rgba(0,255,156,.4);
-}
-
-.auth-switch button:hover,
-.forgot-link:hover {
-  color: var(--pink);
-}
-
-/* TOPBAR */
-
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 1000;
-
-  min-height: 70px;
-  padding: 12px 22px;
-
-  display: flex;
-  align-items: center;
-  gap: 18px;
-
-  background: rgba(5,10,17,.94);
-
-  border-bottom: 1px solid var(--border);
-
-  backdrop-filter: blur(18px);
-
-  box-shadow: 0 5px 30px rgba(0,0,0,.25);
-}
-
-.brand {
-  font-family: Orbitron, sans-serif;
-  font-size: 17px;
-  font-weight: 900;
-  letter-spacing: 1px;
-
-  color: var(--green);
-
-  text-shadow: 0 0 15px rgba(0,255,156,.3);
-}
-
-.brand span {
-  color: var(--cyan);
-  font-size: 11px;
-}
-
-#menu-toggle {
-  display: none;
-  margin-left: auto;
-  color: var(--cyan);
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  padding: 9px 13px;
-  border-radius: 9px;
-}
-
-#logout-button {
-  margin-left: auto;
-
-  background: rgba(255,56,199,.08);
-  border: 1px solid rgba(255,56,199,.4);
-
-  color: var(--pink);
-
-  padding: 10px 15px;
-  border-radius: 8px;
-
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1px;
-}
-
-#logout-button:hover {
-  background: rgba(255,56,199,.2);
-}
-
-/* SIDEBAR */
-
-#sidebar {
-  position: fixed;
-  top: 70px;
-  left: 0;
-  bottom: 0;
-
-  width: 230px;
-  padding: 25px 14px;
-
-  background: rgba(7,13,22,.97);
-
-  border-right: 1px solid var(--border);
-
-  z-index: 900;
-}
-
-#sidebar nav {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.nav-link {
-  display: block;
-  padding: 14px 15px;
-
-  border: 1px solid transparent;
-  border-radius: 10px;
-
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-
-  transition: .25s ease;
-}
-
-.nav-link:hover,
-.nav-link.active {
-  color: var(--green);
-
-  background: linear-gradient(
-    90deg,
-    rgba(0,255,156,.11),
-    rgba(0,229,255,.04)
-  );
-
-  border-color: rgba(0,255,156,.25);
-
-  box-shadow: inset 3px 0 var(--green);
-}
-
-/* MAIN CONTENT */
-
-.main-content {
-  margin-left: 230px;
-  padding: 30px;
-  min-height: 85vh;
-}
-
-.welcome-section {
-  margin-bottom: 28px;
-}
-
-.welcome-section h1 {
-  font-family: Orbitron, sans-serif;
-  font-size: clamp(20px, 4vw, 30px);
-  letter-spacing: 1px;
-
-  background: linear-gradient(
-    90deg,
-    var(--green),
-    var(--cyan),
-    var(--purple)
-  );
-
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-}
-
-.welcome-section p {
-  color: var(--muted);
-  font-size: 13px;
-  margin-top: 9px;
-}
-
-/* STATUS CARDS */
-
-.status-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 15px;
-  margin-bottom: 22px;
-}
-
-.status-card,
-.stat-card {
-  position: relative;
-
-  background: linear-gradient(
-    145deg,
-    rgba(16,29,43,.95),
-    rgba(8,15,25,.95)
-  );
-
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-
-  padding: 19px;
-
-  overflow: hidden;
-}
-
-.status-card::after,
-.stat-card::after {
-  content: "";
-  position: absolute;
-  right: -25px;
-  top: -35px;
-
-  width: 80px;
-  height: 80px;
-
-  border-radius: 50%;
-
-  background: rgba(0,229,255,.05);
-  filter: blur(15px);
-}
-
-.status-card span,
-.stat-card span {
-  display: block;
-
-  color: var(--muted);
-  font-size: 11px;
-  margin-bottom: 11px;
-}
-
-.status-card strong {
-  color: var(--cyan);
-  font-family: Orbitron, sans-serif;
-  font-size: 11px;
-  letter-spacing: .5px;
-  overflow-wrap: anywhere;
-}
-
-/* PANELS */
-
-.dashboard-panel {
-  background: linear-gradient(
-    145deg,
-    rgba(15,27,41,.96),
-    rgba(7,14,23,.96)
-  );
-
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-
-  padding: 23px;
-  margin-bottom: 22px;
-
-  box-shadow: 0 12px 30px rgba(0,0,0,.15);
-}
-
-.dashboard-panel h2 {
-  font-family: Orbitron, sans-serif;
-  font-size: 13px;
-  letter-spacing: 1px;
-
-  color: var(--cyan);
-}
-
-/* GLOBAL COUNTDOWN */
-
-#global-countdown {
-  margin: 22px 0 10px;
-
-  font-family: Orbitron, sans-serif;
-
-  font-size: clamp(35px, 7vw, 65px);
-
-  font-weight: 800;
-  letter-spacing: 3px;
-
-  text-align: center;
-
-  background: linear-gradient(
-    90deg,
-    var(--green),
-    var(--cyan),
-    var(--blue)
-  );
-
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-
-  filter: drop-shadow(0 0 12px rgba(0,229,255,.25));
-}
-
-#next-check-label {
-  text-align: center;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-/* STATISTICS */
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 13px;
-  margin-bottom: 22px;
-}
-
-.stat-card strong {
-  font-family: Orbitron, sans-serif;
-  font-size: 24px;
-  color: var(--green);
-}
-
-/* SECTION HEADINGS */
-
-.section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.section-heading button,
-#settings-logout {
-  background: linear-gradient(
-    100deg,
-    rgba(0,255,156,.14),
-    rgba(0,229,255,.10)
-  );
-
-  color: var(--green);
-
-  border: 1px solid rgba(0,255,156,.35);
-
-  padding: 11px 15px;
-
-  border-radius: 8px;
-
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .5px;
-}
-
-.section-heading button:hover,
-#settings-logout:hover {
-  background: rgba(0,255,156,.2);
-}
-
-/* WEBSITE CARDS */
-
-#website-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0,1fr));
-  gap: 15px;
-}
-
-.website-card {
-  background: linear-gradient(
-    140deg,
-    #101e2b,
-    #09121c
-  );
-
-  border: 1px solid rgba(0,229,255,.2);
-  border-radius: 12px;
-
-  padding: 18px;
-
-  min-width: 0;
-
-  transition: .25s ease;
-}
-
-.website-card:hover {
-  border-color: var(--green);
-  box-shadow: var(--glow-green);
-  transform: translateY(-2px);
-}
-
-.website-card h3 {
-  color: var(--text);
-  font-size: 14px;
-  margin-bottom: 8px;
-}
-
-.website-card a {
-  color: var(--cyan);
-  font-size: 11px;
-  overflow-wrap: anywhere;
-}
-
-.website-countdown {
-  margin: 18px 0;
-
-  color: var(--green);
-
-  font-family: Orbitron, sans-serif;
-  font-size: 21px;
-  font-weight: 700;
-}
-
-.website-card button {
-  background: #122737;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-
-  color: var(--cyan);
-
-  padding: 9px 11px;
-  margin: 4px 3px 0 0;
-
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.website-card button:hover {
-  border-color: var(--green);
-  color: var(--green);
-}
-
-.website-card button.delete,
-.website-card button[data-action="delete"] {
-  color: #ff7098;
-  border-color: rgba(255,56,100,.3);
-}
-
-/* GLOBAL CONTROLS */
-
-#global-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  margin-bottom: 17px;
-}
-
-#global-controls button {
-  padding: 10px 14px;
-
-  background: #102330;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-
-  color: var(--cyan);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-/* ACTIVITY */
-
-#activity-list {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.activity-item {
-  padding: 13px 15px;
-
-  border-left: 3px solid var(--cyan);
-  border-radius: 7px;
-
-  background: rgba(0,229,255,.045);
-
-  color: #a9bdca;
-  font-size: 12px;
-
-  overflow-wrap: anywhere;
-}
-
-/* SETTINGS */
-
-#account-email {
-  color: var(--cyan);
-  font-size: 13px;
-  margin: 18px 0;
-  overflow-wrap: anywhere;
-}
-
-/* FOOTER */
-
-footer {
-  margin-left: 230px;
-
-  padding: 22px;
-
-  border-top: 1px solid var(--border);
-
-  color: #607487;
-
-  font-size: 10px;
-  letter-spacing: 1px;
-  text-align: center;
-}
-
-/* EMPTY STATES */
-
-.empty-state {
-  color: var(--muted);
-  text-align: center;
-  padding: 30px 12px;
-  font-size: 12px;
-}
-
-/* SCROLLBAR */
-
-::-webkit-scrollbar {
-  width: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: #05080e;
-}
-
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(
-    var(--green),
-    var(--purple)
-  );
-
-  border-radius: 10px;
-}
-
-/* MOBILE NAVIGATION */
-
-@media (max-width: 850px) {
-
-  .main-content {
-    margin-left: 0;
-    padding: 20px 15px;
-  }
-
-  footer {
-    margin-left: 0;
-  }
-
-  #sidebar {
-    transform: translateX(-105%);
-    transition: transform .3s ease;
-
-    width: 260px;
-    box-shadow: 15px 0 40px rgba(0,0,0,.5);
-  }
-
-  #sidebar.open {
-    transform: translateX(0);
-  }
-
-  #menu-toggle {
-    display: block;
-  }
-
-  #logout-button {
-    margin-left: 0;
-  }
-
-  .status-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  #website-list {
-    grid-template-columns: 1fr;
-  }
-
-}
-
-@media (max-width: 480px) {
-
-  .topbar {
-    padding: 12px;
-    gap: 9px;
-  }
-
-  .brand {
-    font-size: 13px;
-  }
-
-  .brand span {
-    font-size: 9px;
-  }
-
-  #logout-button {
-    padding: 9px;
-    font-size: 9px;
-  }
-
-  .main-content {
-    padding: 17px 12px;
-  }
-
-  .dashboard-panel {
-    padding: 17px 13px;
-  }
-
-  .stats-grid {
-    gap: 9px;
-  }
-
-  .stat-card {
-    padding: 14px;
-  }
-
-  .stat-card strong {
-    font-size: 20px;
-  }
-
-  .section-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  #global-countdown {
-    font-size: 34px;
-  }
-
-}
-
-/* ACCESSIBILITY */
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--cyan);
-  outline-offset: 3px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101820">
+
+  <title>HEXRELOAD V3.0 | HEXWHISPER SYSTEMS</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+      <div class="brand">
+        <div class="brand-icon">H</div>
+        <div>
+          <h2>HEXRELOAD</h2>
+          <span>V3.0 SYSTEM</span>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <p class="sidebar-label">WORKSPACE</p>
+
+        <button class="nav-item active" data-section="dashboard">
+          <span>▦</span> Dashboard
+        </button>
+
+        <button class="nav-item" data-section="browser">
+          <span>◎</span> Mini Browser
+        </button>
+
+        <button class="nav-item" data-section="websites">
+          <span>◫</span> My Websites
+        </button>
+
+        <button class="nav-item" data-section="activity">
+          <span>◷</span> Activity Logs
+        </button>
+      </div>
+
+      <div class="sidebar-section">
+        <p class="sidebar-label">SYSTEM</p>
+
+        <button class="nav-item" data-section="settings">
+          <span>⚙</span> Settings
+        </button>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="system-indicator">
+          <span class="status-dot"></span>
+          <div>
+            <strong>System Online</strong>
+            <small>Dashboard connected</small>
+          </div>
+        </div>
+
+        <button class="logout-btn" id="logoutBtn">
+          ↪ Sign Out
+        </button>
+
+        <div class="sidebar-footer">
+          HEXWHISPER SYSTEMS
+          <small>CODE × CREATE × CONNECT × CHAOS</small>
+        </div>
+      </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+      <!-- TOPBAR -->
+      <header class="topbar">
+
+        <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
+          ☰
+        </button>
+
+        <div class="page-heading">
+          <h1 id="pageTitle">Dashboard</h1>
+          <p>Website monitoring control centre</p>
+        </div>
+
+        <div class="topbar-right">
+          <div class="connection-status">
+            <span class="status-dot"></span>
+            <span id="connectionStatus">CONNECTED</span>
+          </div>
+
+          <div class="user-avatar" id="userAvatar">H</div>
+        </div>
+
+      </header>
+
+
+      <!-- DASHBOARD SECTION -->
+      <section class="page-section active" id="dashboardSection">
+
+        <div class="welcome-banner">
+          <div>
+            <span class="eyebrow">HEXWHISPER SYSTEMS / V3.0</span>
+            <h2>Monitor. Reload. Control.</h2>
+            <p>Your websites, organised in one control centre.</p>
+          </div>
+
+          <div class="welcome-symbol">⌘</div>
+        </div>
+
+
+        <!-- STATISTICS -->
+        <div class="stats-grid">
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span>Total Websites</span>
+              <span class="stat-icon">◫</span>
+            </div>
+            <h3 id="totalSites">0</h3>
+            <small>Saved websites</small>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span>Running</span>
+              <span class="stat-icon green">↻</span>
+            </div>
+            <h3 id="runningSites">0</h3>
+            <small>Active monitors</small>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span>Paused</span>
+              <span class="stat-icon orange">Ⅱ</span>
+            </div>
+            <h3 id="pausedSites">0</h3>
+            <small>Paused monitors</small>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span>Successful Checks</span>
+              <span class="stat-icon blue">✓</span>
+            </div>
+            <h3 id="successfulChecks">0</h3>
+            <small>Recorded checks</small>
+          </div>
+
+        </div>
+
+
+        <!-- MINI BROWSER -->
+        <div class="panel browser-panel" id="browserPanel">
+
+          <div class="panel-header">
+            <div>
+              <span class="eyebrow">BROWSER ENVIRONMENT</span>
+              <h2>Mini Browser</h2>
+              <p>Open and view your websites inside HEXRELOAD.</p>
+            </div>
+
+            <span class="browser-badge">
+              <span class="status-dot"></span>
+              EMBEDDED
+            </span>
+          </div>
+
+
+          <div class="browser-toolbar">
+
+            <button class="browser-control" id="browserBack" title="Back" aria-label="Back">
+              ←
+            </button>
+
+            <button class="browser-control" id="browserForward" title="Forward" aria-label="Forward">
+              →
+            </button>
+
+            <button class="browser-control" id="browserRefresh" title="Reload" aria-label="Reload">
+              ↻
+            </button>
+
+            <div class="browser-address">
+              <span>⌕</span>
+              <input
+                type="url"
+                id="browserUrl"
+                placeholder="Enter website URL..."
+                autocomplete="url"
+              >
+            </div>
+
+            <button class="browser-go" id="browserGo">
+              OPEN
+            </button>
+
+          </div>
+
+
+          <div class="browser-screen" id="browserScreen">
+
+            <div class="browser-placeholder" id="browserPlaceholder">
+              <div class="browser-placeholder-icon">◎</div>
+              <h3>Your browsing space</h3>
+              <p>Enter a website address above to open it here.</p>
+            </div>
+
+            <iframe
+              id="miniBrowser"
+              title="HEXRELOAD Mini Browser"
+              src="about:blank"
+              loading="lazy"
+              referrerpolicy="strict-origin-when-cross-origin"
+              sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+              hidden
+            ></iframe>
+
+          </div>
+
+
+          <div class="browser-footer">
+            <span id="browserStatus">Waiting for a website...</span>
+
+            <button id="openExternalBtn" class="text-button">
+              Open in Chrome ↗
+            </button>
+          </div>
+
+        </div>
+
+
+        <!-- WEBSITE MANAGEMENT -->
+        <div class="panel websites-panel">
+
+          <div class="panel-header">
+            <div>
+              <span class="eyebrow">MONITORING WORKSPACE</span>
+              <h2>My Websites</h2>
+              <p>Manage your saved monitoring targets.</p>
+            </div>
+
+            <button class="primary-btn" id="addSiteBtn">
+              + Add Website
+            </button>
+          </div>
+
+
+          <div class="global-controls">
+
+            <div class="global-info">
+              <strong>Global Monitoring</strong>
+              <small>Control all saved website monitors</small>
+            </div>
+
+            <div class="global-buttons">
+              <button class="success-btn" id="startAllBtn">
+                ▶ Start All
+              </button>
+
+              <button class="pause-btn" id="pauseAllBtn">
+                Ⅱ Pause All
+              </button>
+            </div>
+
+          </div>
+
+
+          <!-- ADD WEBSITE FORM -->
+          <div class="site-form" id="siteForm" hidden>
+
+            <div class="form-heading">
+              <h3 id="siteFormTitle">Add New Website</h3>
+              <button id="closeSiteForm" class="close-btn" aria-label="Close form">
+                ×
+              </button>
+            </div>
+
+            <form id="websiteForm">
+
+              <input type="hidden" id="editingSiteId">
+
+              <label for="siteName">Website Name</label>
+              <input
+                type="text"
+                id="siteName"
+                placeholder="My Website"
+                required
+              >
+
+              <label for="siteUrl">Website URL</label>
+              <input
+                type="url"
+                id="siteUrl"
+                placeholder="https://example.com"
+                required
+              >
+
+              <label for="siteInterval">Refresh Interval</label>
+              <select id="siteInterval">
+                <option value="30">30 seconds</option>
+                <option value="60">1 minute</option>
+                <option value="120">2 minutes</option>
+                <option value="300">5 minutes</option>
+                <option value="600">10 minutes</option>
+                <option value="1800">30 minutes</option>
+                <option value="3600">1 hour</option>
+              </select>
+
+              <div class="form-actions">
+                <button type="button" class="secondary-btn" id="cancelSiteBtn">
+                  Cancel
+                </button>
+
+                <button type="submit" class="primary-btn" id="saveSiteBtn">
+                  Save Website
+                </button>
+              </div>
+
+            </form>
+
+          </div>
+
+
+          <!-- WEBSITE LIST -->
+          <div class="website-list" id="websiteList">
+
+            <div class="empty-state" id="emptySites">
+              <div class="empty-icon">◫</div>
+              <h3>No websites added yet</h3>
+              <p>Add your first website to begin building your monitoring workspace.</p>
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- BROWSER SECTION -->
+      <section class="page-section" id="browserSection">
+
+        <div class="section-intro">
+          <span class="eyebrow">WEB ENVIRONMENT</span>
+          <h2>Mini Browser</h2>
+          <p>Browse your selected website without leaving the dashboard.</p>
+        </div>
+
+        <div id="browserExpandedMount"></div>
+
+      </section>
+
+
+      <!-- WEBSITES SECTION -->
+      <section class="page-section" id="websitesSection">
+
+        <div class="section-intro">
+          <span class="eyebrow">YOUR TARGETS</span>
+          <h2>Website Manager</h2>
+          <p>All your saved monitoring targets in one place.</p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Saved Websites</h2>
+            <button class="primary-btn" id="addSiteBtnSecondary">
+              + Add Website
+            </button>
+          </div>
+
+          <div class="website-list" id="websiteListSecondary"></div>
+        </div>
+
+      </section>
+
+
+      <!-- ACTIVITY SECTION -->
+      <section class="page-section" id="activitySection">
+
+        <div class="section-intro">
+          <span class="eyebrow">SYSTEM HISTORY</span>
+          <h2>Activity Logs</h2>
+          <p>Review recorded monitoring activity.</p>
+        </div>
+
+        <div class="panel">
+
+          <div class="panel-header">
+            <h2>Recent Activity</h2>
+            <span class="browser-badge">LATEST EVENTS</span>
+          </div>
+
+          <div class="activity-list" id="activityList">
+            <div class="empty-state">
+              <div class="empty-icon">◷</div>
+              <h3>No activity recorded</h3>
+              <p>Monitoring events will appear here when available.</p>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- SETTINGS SECTION -->
+      <section class="page-section" id="settingsSection">
+
+        <div class="section-intro">
+          <span class="eyebrow">CONFIGURATION</span>
+          <h2>System Settings</h2>
+          <p>HEXRELOAD environment information.</p>
+        </div>
+
+        <div class="panel settings-panel">
+
+          <div class="setting-row">
+            <div>
+              <strong>Minimum Refresh Interval</strong>
+              <p>Shortest supported monitoring interval.</p>
+            </div>
+            <span class="setting-value">30 seconds</span>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <strong>Application Version</strong>
+              <p>Current HEXRELOAD release.</p>
+            </div>
+            <span class="setting-value">V3.0</span>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <strong>Database</strong>
+              <p>Website storage and account data.</p>
+            </div>
+            <span class="setting-value" id="databaseStatus">Checking...</span>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <strong>Cloud Monitoring</strong>
+              <p>Independent server-side monitoring.</p>
+            </div>
+            <span class="setting-value pending" id="cloudStatus">NOT DEPLOYED</span>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <strong>Scheduler</strong>
+              <p>Automatic background execution.</p>
+            </div>
+            <span class="setting-value pending" id="schedulerStatus">NOT DEPLOYED</span>
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- FOOTER -->
+      <footer class="main-footer">
+        <strong>HEXRELOAD V3.0</strong>
+        <span>POWERED BY HEXWHISPER SYSTEMS</span>
+      </footer>
+
+    </main>
+
+  </div>
+
+
+  <!-- AUTHENTICATION OVERLAY -->
+  <div id="authOverlay" class="auth-overlay" hidden>
+    <div class="auth-message">
+      <div class="brand-icon">H</div>
+      <h2>Session Required</h2>
+      <p>Please sign in to access HEXRELOAD.</p>
+      <button class="primary-btn" id="authSignInBtn">
+        Sign In
+      </button>
+    </div>
+  </div>
+
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+
+  <!-- SCRIPTS -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="auth.js"></script>
+  <script src="script.js"></script>
+
+</body>
+</html>
