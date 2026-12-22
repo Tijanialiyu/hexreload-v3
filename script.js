@@ -1,33 +1,98 @@
 
-/* ==============================================
+/* =========================================================
    HEXRELOAD V3.0
    HEXWHISPER SYSTEMS
-   DATABASE APPLICATION ENGINE
-============================================== */
+   DASHBOARD + MINI BROWSER + SUPABASE
+========================================================= */
 
 (() => {
   "use strict";
 
-  const db = window.HEX_SUPABASE;
-
-  if (!db) {
-    console.error("[HEXRELOAD] Supabase unavailable.");
-    return;
-  }
-
-  const state = {
+  const HEX = {
+    db: window.HEX_SUPABASE || null,
     user: null,
-    websites: [],
+    sites: [],
     logs: [],
+    browserUrl: "",
+    browserHistory: [],
+    browserIndex: -1,
     timer: null,
-    loading: false
+    initialized: false,
+    busy: false
   };
+
+  const MIN_INTERVAL = 30;
 
   const $ = id => document.getElementById(id);
 
-  /* ==============================================
+  const elements = {
+    sidebar: $("sidebar"),
+    menuToggle: $("menuToggle"),
+
+    pageTitle: $("pageTitle"),
+    navItems: document.querySelectorAll(".nav-item"),
+
+    browserPanel: $("browserPanel"),
+    browserScreen: $("browserScreen"),
+    browserFrame: $("miniBrowser"),
+    browserUrl: $("browserUrl"),
+    browserGo: $("browserGo"),
+    browserRefresh: $("browserRefresh"),
+    browserBack: $("browserBack"),
+    browserForward: $("browserForward"),
+    browserStatus: $("browserStatus"),
+    browserPlaceholder: $("browserPlaceholder"),
+    openExternal: $("openExternalBtn"),
+
+    siteForm: $("siteForm"),
+    websiteForm: $("websiteForm"),
+    siteName: $("siteName"),
+    siteUrl: $("siteUrl"),
+    siteInterval: $("siteInterval"),
+    editingSiteId: $("editingSiteId"),
+
+    websiteList: $("websiteList"),
+    websiteListSecondary: $("websiteListSecondary"),
+
+    activityList: $("activityList"),
+
+    totalSites: $("totalSites"),
+    runningSites: $("runningSites"),
+    pausedSites: $("pausedSites"),
+    successfulChecks: $("successfulChecks"),
+
+    databaseStatus: $("databaseStatus"),
+    connectionStatus: $("connectionStatus"),
+
+    authOverlay: $("authOverlay"),
+    toastContainer: $("toastContainer")
+  };
+
+
+  /* =======================================================
      UTILITIES
-  ============================================== */
+  ======================================================= */
+
+  function toast(message, type = "info") {
+    if (!elements.toastContainer) return;
+
+    const item = document.createElement("div");
+    item.className = "toast";
+    item.textContent = message;
+
+    if (type === "error") {
+      item.style.borderColor = "rgba(241,108,117,.5)";
+    }
+
+    if (type === "success") {
+      item.style.borderColor = "rgba(57,214,164,.5)";
+    }
+
+    elements.toastContainer.appendChild(item);
+
+    setTimeout(() => item.remove(), 3500);
+  }
+
 
   function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -39,276 +104,583 @@
     })[char]);
   }
 
-  function notify(message) {
-    alert(message);
+
+  function formatDate(value) {
+    if (!value) return "Not checked yet";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return "Unknown";
+    }
+
+    return date.toLocaleString();
   }
 
-  function validURL(value) {
-    try {
-      const url = new URL(value);
 
-      return (
-        ["http:", "https:"].includes(url.protocol) &&
-        !url.username &&
-        !url.password
-      );
+  function formatInterval(seconds) {
+    const value = Math.max(MIN_INTERVAL, Number(seconds) || MIN_INTERVAL);
+
+    if (value < 60) return `${value} seconds`;
+    if (value % 3600 === 0) return `${value / 3600} hour(s)`;
+    if (value % 60 === 0) return `${value / 60} minute(s)`;
+
+    return `${value} seconds`;
+  }
+
+
+  function normalizeUrl(value) {
+    let input = String(value || "").trim();
+
+    if (!input) {
+      throw new Error("Enter a website address.");
+    }
+
+    if (!/^https?:\/\//i.test(input)) {
+      input = "https://" + input;
+    }
+
+    let parsed;
+
+    try {
+      parsed = new URL(input);
     } catch {
-      return false;
+      throw new Error("Enter a valid website URL.");
+    }
+
+    if (!["http:", "https:"].includes(parsed.protocol)) {
+      throw new Error("Only HTTP and HTTPS websites are supported.");
+    }
+
+    if (!parsed.hostname || !parsed.hostname.includes(".")) {
+      throw new Error("Enter a complete website address.");
+    }
+
+    if (parsed.username || parsed.password) {
+      throw new Error("URLs containing embedded credentials are not supported.");
+    }
+
+    return parsed.href;
+  }
+
+
+  function setDatabaseStatus(status, color) {
+    if (!elements.databaseStatus) return;
+
+    elements.databaseStatus.textContent = status;
+
+    if (color) {
+      elements.databaseStatus.style.color = color;
     }
   }
 
-  function formatCountdown(seconds) {
-    if (!Number.isFinite(seconds) || seconds <= 0) {
-      return "00:00:00";
-    }
 
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const remaining = seconds % 60;
-
-    return [
-      hours,
-      minutes,
-      remaining
-    ].map(value => String(value).padStart(2, "0")).join(":");
-  }
-
-  function logActivity(message) {
-    console.log("[HEXRELOAD]", message);
-  }
-
-  function setDatabaseStatus(status) {
-    if ($("database-status")) {
-      $("database-status").textContent = status;
+  function requireDatabase() {
+    if (!HEX.db) {
+      throw new Error(
+        "Supabase client not found. Check config.js."
+      );
     }
   }
 
-  /* ==============================================
-     DATABASE: LOAD WEBSITES
-  ============================================== */
 
-  async function loadWebsites() {
-    if (!state.user) return;
+  /* =======================================================
+     NAVIGATION
+  ======================================================= */
 
-    state.loading = true;
+  const pageNames = {
+    dashboard: "Dashboard",
+    browser: "Mini Browser",
+    websites: "My Websites",
+    activity: "Activity Logs",
+    settings: "Settings"
+  };
+
+  const sectionElements = {
+    dashboard: $("dashboardSection"),
+    browser: $("browserSection"),
+    websites: $("websitesSection"),
+    activity: $("activitySection"),
+    settings: $("settingsSection")
+  };
+
+  // Keep the browser panel in the DOM and move it
+  // between the dashboard and browser workspace.
+
+  const browserOriginalParent =
+    elements.browserPanel?.parentNode || null;
+
+  const browserPlaceholder = document.createComment(
+    "HEXRELOAD browser position"
+  );
+
+  if (elements.browserPanel && browserOriginalParent) {
+    browserOriginalParent.insertBefore(
+      browserPlaceholder,
+      elements.browserPanel
+    );
+  }
+
+
+  function moveBrowserPanel(destination) {
+    if (!elements.browserPanel || !destination) return;
+
+    destination.appendChild(elements.browserPanel);
+  }
+
+
+  function showPage(page) {
+    if (!sectionElements[page]) return;
+
+    Object.entries(sectionElements).forEach(([name, section]) => {
+      section.classList.toggle("active", name === page);
+    });
+
+    elements.navItems.forEach(button => {
+      button.classList.toggle(
+        "active",
+        button.dataset.section === page
+      );
+    });
+
+    if (elements.pageTitle) {
+      elements.pageTitle.textContent = pageNames[page];
+    }
+
+    if (page === "browser") {
+      moveBrowserPanel($("browserExpandedMount"));
+    } else if (
+      page === "dashboard" &&
+      browserPlaceholder.parentNode
+    ) {
+      browserPlaceholder.parentNode.insertBefore(
+        elements.browserPanel,
+        browserPlaceholder.nextSibling
+      );
+    }
+
+    elements.sidebar?.classList.remove("open");
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+  }
+
+
+  elements.navItems.forEach(button => {
+    button.addEventListener("click", () => {
+      showPage(button.dataset.section);
+    });
+  });
+
+
+  elements.menuToggle?.addEventListener("click", () => {
+    elements.sidebar?.classList.toggle("open");
+  });
+
+
+  /* =======================================================
+     MINI BROWSER
+  ======================================================= */
+
+  function updateBrowserStatus(message) {
+    if (elements.browserStatus) {
+      elements.browserStatus.textContent = message;
+    }
+  }
+
+
+  function updateBrowserHistoryButtons() {
+    if (elements.browserBack) {
+      elements.browserBack.disabled =
+        HEX.browserIndex <= 0;
+    }
+
+    if (elements.browserForward) {
+      elements.browserForward.disabled =
+        HEX.browserIndex >= HEX.browserHistory.length - 1;
+    }
+  }
+
+
+  function displayBrowserUrl(url) {
+    if (elements.browserUrl) {
+      elements.browserUrl.value = url;
+    }
+  }
+
+
+  function openBrowserUrl(rawUrl, addHistory = true) {
+    let url;
 
     try {
-      const { data, error } = await db
-        .from("hexreload_sites")
-        .select("*")
-        .eq("user_id", state.user.id)
-        .order("created_at", { ascending: false });
+      url = normalizeUrl(rawUrl);
+    } catch (error) {
+      toast(error.message, "error");
+      return;
+    }
 
-      if (error) throw error;
+    HEX.browserUrl = url;
 
-      state.websites = data || [];
+    if (addHistory) {
+      HEX.browserHistory =
+        HEX.browserHistory.slice(0, HEX.browserIndex + 1);
 
-      renderWebsites();
-      updateDashboard();
+      HEX.browserHistory.push(url);
 
-      setDatabaseStatus("CONNECTED");
+      HEX.browserIndex =
+        HEX.browserHistory.length - 1;
+    }
 
-      logActivity("Website records loaded.");
+    displayBrowserUrl(url);
+
+    if (elements.browserPlaceholder) {
+      elements.browserPlaceholder.hidden = true;
+    }
+
+    if (elements.browserFrame) {
+      // Keep the frame sandboxed.
+      // Some websites may refuse to load in an iframe.
+      elements.browserFrame.setAttribute(
+        "sandbox",
+        "allow-scripts allow-forms allow-popups"
+      );
+
+      elements.browserFrame.hidden = false;
+
+      updateBrowserStatus("Loading website...");
+
+      elements.browserFrame.src = url;
+    }
+
+    updateBrowserHistoryButtons();
+  }
+
+
+  elements.browserGo?.addEventListener("click", () => {
+    openBrowserUrl(elements.browserUrl.value);
+  });
+
+
+  elements.browserUrl?.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      openBrowserUrl(elements.browserUrl.value);
+    }
+  });
+
+
+  elements.browserRefresh?.addEventListener("click", () => {
+    if (!HEX.browserUrl) {
+      toast("Open a website first.");
+      return;
+    }
+
+    updateBrowserStatus("Refreshing website...");
+
+    // Reassigning the URL requests a new iframe load.
+    elements.browserFrame.src = HEX.browserUrl;
+  });
+
+
+  elements.browserFrame?.addEventListener("load", () => {
+    if (!HEX.browserUrl) return;
+
+    updateBrowserStatus(
+      "Page load event received. Some websites restrict embedded viewing."
+    );
+  });
+
+
+  elements.browserBack?.addEventListener("click", () => {
+    if (HEX.browserIndex <= 0) return;
+
+    HEX.browserIndex--;
+
+    const url = HEX.browserHistory[HEX.browserIndex];
+
+    openBrowserUrl(url, false);
+    updateBrowserHistoryButtons();
+  });
+
+
+  elements.browserForward?.addEventListener("click", () => {
+    if (HEX.browserIndex >= HEX.browserHistory.length - 1) return;
+
+    HEX.browserIndex++;
+
+    const url = HEX.browserHistory[HEX.browserIndex];
+
+    openBrowserUrl(url, false);
+    updateBrowserHistoryButtons();
+  });
+
+
+  elements.openExternal?.addEventListener("click", () => {
+    if (!HEX.browserUrl) {
+      toast("Open a website first.");
+      return;
+    }
+
+    window.open(
+      HEX.browserUrl,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  });
+
+
+  // Open a website directly from its saved website card.
+  function openSavedWebsiteInBrowser(url) {
+    showPage("browser");
+    openBrowserUrl(url);
+  }
+
+
+  /* =======================================================
+     WEBSITE FORM
+  ======================================================= */
+
+  function showSiteForm(site = null) {
+    if (!elements.siteForm) return;
+
+    elements.siteForm.hidden = false;
+
+    if (site) {
+      $("siteFormTitle").textContent = "Edit Website";
+
+      elements.editingSiteId.value = site.id;
+      elements.siteName.value = site.name || "";
+      elements.siteUrl.value = site.url || "";
+
+      elements.siteInterval.value = String(
+        Math.max(MIN_INTERVAL, site.interval_seconds || MIN_INTERVAL)
+      );
+
+      $("saveSiteBtn").textContent = "Update Website";
+
+    } else {
+      $("siteFormTitle").textContent = "Add New Website";
+
+      elements.websiteForm.reset();
+
+      elements.editingSiteId.value = "";
+      elements.siteInterval.value = "30";
+
+      $("saveSiteBtn").textContent = "Save Website";
+    }
+
+    elements.siteForm.scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+  }
+
+
+  function hideSiteForm() {
+    if (!elements.siteForm) return;
+
+    elements.siteForm.hidden = true;
+    elements.websiteForm.reset();
+    elements.editingSiteId.value = "";
+  }
+
+
+  $("addSiteBtn")?.addEventListener("click", () => {
+    showSiteForm();
+  });
+
+
+  $("addSiteBtnSecondary")?.addEventListener("click", () => {
+    showSiteForm();
+    showPage("dashboard");
+  });
+
+
+  $("closeSiteForm")?.addEventListener("click", hideSiteForm);
+  $("cancelSiteBtn")?.addEventListener("click", hideSiteForm);
+
+
+  /* =======================================================
+     DATABASE: LOAD WEBSITES
+  ======================================================= */
+
+  async function loadSites() {
+    requireDatabase();
+
+    if (!HEX.user) return;
+
+    const { data, error } = await HEX.db
+      .from("hexreload_sites")
+      .select("*")
+      .eq("user_id", HEX.user.id)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    HEX.sites = data || [];
+
+    renderSites();
+    renderStats();
+  }
+
+
+  /* =======================================================
+     DATABASE: ADD / UPDATE WEBSITE
+  ======================================================= */
+
+  elements.websiteForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (HEX.busy) return;
+
+    try {
+      requireDatabase();
+
+      if (!HEX.user) {
+        throw new Error("Please sign in again.");
+      }
+
+      const name = elements.siteName.value.trim();
+      const url = normalizeUrl(elements.siteUrl.value);
+
+      const interval = Math.max(
+        MIN_INTERVAL,
+        Number(elements.siteInterval.value) || MIN_INTERVAL
+      );
+
+      if (!name) {
+        throw new Error("Enter a website name.");
+      }
+
+      HEX.busy = true;
+
+      $("saveSiteBtn").disabled = true;
+      $("saveSiteBtn").textContent = "Saving...";
+
+      const editingId = elements.editingSiteId.value;
+
+      let result;
+
+      if (editingId) {
+        result = await HEX.db
+          .from("hexreload_sites")
+          .update({
+            name,
+            url,
+            interval_seconds: interval,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", editingId)
+          .eq("user_id", HEX.user.id);
+
+      } else {
+        result = await HEX.db
+          .from("hexreload_sites")
+          .insert({
+            user_id: HEX.user.id,
+            name,
+            url,
+            interval_seconds: interval,
+            is_running: false,
+            next_check_at: null
+          });
+      }
+
+      if (result.error) throw result.error;
+
+      hideSiteForm();
+
+      await loadSites();
+
+      toast(
+        editingId ? "Website updated." : "Website saved.",
+        "success"
+      );
 
     } catch (error) {
-      console.error("[HEXRELOAD] Website loading error:", error);
-
-      setDatabaseStatus("CONNECTION ERROR");
-
-      notify("Could not load your websites: " + error.message);
+      console.error("Website save error:", error);
+      toast(error.message || "Unable to save website.", "error");
 
     } finally {
-      state.loading = false;
+      HEX.busy = false;
+
+      $("saveSiteBtn").disabled = false;
+      $("saveSiteBtn").textContent =
+        elements.editingSiteId.value
+          ? "Update Website"
+          : "Save Website";
     }
-  }
+  });
 
-  /* ==============================================
-     DATABASE: ADD WEBSITE
-  ============================================== */
 
-  async function addWebsite() {
-    if (!state.user) return;
-
-    const name = prompt("Enter website name:");
-
-    if (name === null) return;
-
-    const cleanName = name.trim();
-
-    if (!cleanName) {
-      notify("Website name is required.");
-      return;
-    }
-
-    const rawURL = prompt("Enter website URL:");
-
-    if (rawURL === null) return;
-
-    let url = rawURL.trim();
-
-    if (!/^https?:\/\//i.test(url)) {
-      url = "https://" + url;
-    }
-
-    if (!validURL(url)) {
-      notify("Please enter a valid HTTP or HTTPS website URL.");
-      return;
-    }
-
-    const intervalInput = prompt(
-      "Monitoring interval in seconds (minimum 60):",
-      "300"
-    );
-
-    if (intervalInput === null) return;
-
-    const interval = Number(intervalInput);
-
-    if (!Number.isInteger(interval) || interval < 60) {
-      notify("Enter a whole number of at least 60 seconds.");
-      return;
-    }
-
-    try {
-      const { error } = await db
-        .from("hexreload_sites")
-        .insert({
-          user_id: state.user.id,
-          name: cleanName,
-          url,
-          interval_seconds: interval,
-          is_running: false,
-          next_check_at: null
-        });
-
-      if (error) throw error;
-
-      notify("Website saved to your HEXRELOAD account.");
-
-      await loadWebsites();
-
-    } catch (error) {
-      console.error(error);
-
-      if (error.code === "23505") {
-        notify("This website URL is already in your account.");
-      } else {
-        notify("Could not save website: " + error.message);
-      }
-    }
-  }
-
-  /* ==============================================
-     DATABASE: EDIT WEBSITE
-  ============================================== */
-
-  async function editWebsite(id) {
-    const site = state.websites.find(item => item.id === id);
-
-    if (!site) return;
-
-    const name = prompt("Website name:", site.name);
-
-    if (name === null) return;
-
-    const urlInput = prompt("Website URL:", site.url);
-
-    if (urlInput === null) return;
-
-    let url = urlInput.trim();
-
-    if (!/^https?:\/\//i.test(url)) {
-      url = "https://" + url;
-    }
-
-    if (!validURL(url)) {
-      notify("Please enter a valid HTTP or HTTPS URL.");
-      return;
-    }
-
-    const intervalInput = prompt(
-      "Interval in seconds:",
-      String(site.interval_seconds)
-    );
-
-    if (intervalInput === null) return;
-
-    const interval = Number(intervalInput);
-
-    if (!name.trim() || !Number.isInteger(interval) || interval < 60) {
-      notify("Check the website name and interval.");
-      return;
-    }
-
-    try {
-      const { error } = await db
-        .from("hexreload_sites")
-        .update({
-          name: name.trim(),
-          url,
-          interval_seconds: interval,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", id)
-        .eq("user_id", state.user.id);
-
-      if (error) throw error;
-
-      await loadWebsites();
-
-      notify("Website updated.");
-
-    } catch (error) {
-      notify("Update failed: " + error.message);
-    }
-  }
-
-  /* ==============================================
+  /* =======================================================
      DATABASE: DELETE WEBSITE
-  ============================================== */
+  ======================================================= */
 
-  async function deleteWebsite(id) {
-    const confirmed = confirm(
-      "Delete this website and its monitoring history?"
+  async function deleteSite(id) {
+    const confirmed = window.confirm(
+      "Delete this saved website?"
     );
 
     if (!confirmed) return;
 
     try {
-      const { error } = await db
+      requireDatabase();
+
+      const { error } = await HEX.db
         .from("hexreload_sites")
         .delete()
         .eq("id", id)
-        .eq("user_id", state.user.id);
+        .eq("user_id", HEX.user.id);
 
       if (error) throw error;
 
-      await loadWebsites();
+      await loadSites();
 
-      notify("Website deleted.");
+      toast("Website deleted.", "success");
 
     } catch (error) {
-      notify("Delete failed: " + error.message);
+      console.error(error);
+      toast(error.message || "Delete failed.", "error");
     }
   }
 
-  /* ==============================================
-     DATABASE: START / PAUSE
-  ============================================== */
 
-  async function setWebsiteRunning(id, running) {
-    const site = state.websites.find(item => item.id === id);
+  /* =======================================================
+     DATABASE: EDIT WEBSITE
+  ======================================================= */
+
+  function editSite(id) {
+    const site = HEX.sites.find(item => item.id === id);
 
     if (!site) return;
 
-    const nextCheck = running
-      ? new Date(
-          Date.now() + site.interval_seconds * 1000
-        ).toISOString()
-      : null;
+    showSiteForm(site);
+    showPage("dashboard");
+  }
 
+
+  /* =======================================================
+     DATABASE: INDIVIDUAL MONITOR CONTROL
+  ======================================================= */
+
+  async function setSiteRunning(id, running) {
     try {
-      const { error } = await db
+      requireDatabase();
+
+      const site = HEX.sites.find(item => item.id === id);
+
+      if (!site) return;
+
+      const nextCheck = running
+        ? new Date(
+            Date.now() +
+            Math.max(MIN_INTERVAL, site.interval_seconds || MIN_INTERVAL) * 1000
+          ).toISOString()
+        : null;
+
+      const { error } = await HEX.db
         .from("hexreload_sites")
         .update({
           is_running: running,
@@ -316,447 +688,190 @@
           updated_at: new Date().toISOString()
         })
         .eq("id", id)
-        .eq("user_id", state.user.id);
+        .eq("user_id", HEX.user.id);
 
       if (error) throw error;
 
-      await loadWebsites();
+      await loadSites();
+
+      toast(
+        running
+          ? "Monitor enabled. Cloud checks are not deployed yet."
+          : "Monitor paused.",
+        "success"
+      );
 
     } catch (error) {
-      notify("Could not update monitoring state: " + error.message);
+      console.error(error);
+      toast(error.message || "Unable to update monitor.", "error");
     }
   }
 
+
+  /* =======================================================
+     DATABASE: GLOBAL MONITOR CONTROLS
+  ======================================================= */
+
   async function setAllRunning(running) {
-    if (!state.user) return;
-
-    const updates = state.websites.map(site => ({
-      id: site.id,
-      user_id: state.user.id,
-      is_running: running,
-      next_check_at: running
-        ? new Date(
-            Date.now() + site.interval_seconds * 1000
-          ).toISOString()
-        : null,
-      updated_at: new Date().toISOString()
-    }));
-
-    if (!updates.length) return;
+    if (!HEX.sites.length) {
+      toast("Add a website first.");
+      return;
+    }
 
     try {
-      for (const item of updates) {
-        const { error } = await db
+      requireDatabase();
+
+      const now = Date.now();
+
+      for (const site of HEX.sites) {
+        const interval = Math.max(
+          MIN_INTERVAL,
+          site.interval_seconds || MIN_INTERVAL
+        );
+
+        const nextCheck = running
+          ? new Date(now + interval * 1000).toISOString()
+          : null;
+
+        const { error } = await HEX.db
           .from("hexreload_sites")
           .update({
-            is_running: item.is_running,
-            next_check_at: item.next_check_at,
-            updated_at: item.updated_at
+            is_running: running,
+            next_check_at: nextCheck,
+            updated_at: new Date().toISOString()
           })
-          .eq("id", item.id)
-          .eq("user_id", state.user.id);
+          .eq("id", site.id)
+          .eq("user_id", HEX.user.id);
 
         if (error) throw error;
       }
 
-      await loadWebsites();
+      await loadSites();
 
-    } catch (error) {
-      notify("Could not update all websites: " + error.message);
-    }
-  }
-
-  /* ==============================================
-     WEBSITE DISPLAY
-  ============================================== */
-
-  function renderWebsites() {
-    const container = $("website-list");
-
-    if (!container) return;
-
-    container.innerHTML = "";
-
-    if (!state.websites.length) {
-      container.innerHTML = `
-        <div class="empty-state">
-          No websites added yet.<br>
-          Add your first website to get started.
-        </div>
-      `;
-
-      return;
-    }
-
-    state.websites.forEach(site => {
-      const card = document.createElement("article");
-
-      card.className = "website-card";
-      card.dataset.id = site.id;
-
-      const status = site.is_running ? "RUNNING" : "PAUSED";
-
-      card.innerHTML = `
-        <h3>${escapeHTML(site.name)}</h3>
-
-        <a
-          href="${escapeHTML(site.url)}"
-          target="_blank"
-          rel="noopener noreferrer"
-        >${escapeHTML(site.url)}</a>
-
-        <p style="margin-top:12px;color:#8da6b6;font-size:11px">
-          Interval: ${site.interval_seconds} seconds
-        </p>
-
-        <p style="margin-top:7px;font-size:11px;color:${
-          site.is_running ? "#00ff9c" : "#aab5c0"
-        }">
-          ${status}
-        </p>
-
-        <div class="website-countdown"
-             data-countdown="${site.id}">
-          ${site.is_running ? "00:00:00" : "PAUSED"}
-        </div>
-
-        <button data-action="toggle" data-id="${site.id}">
-          ${site.is_running ? "PAUSE" : "START"}
-        </button>
-
-        <button data-action="edit" data-id="${site.id}">
-          EDIT
-        </button>
-
-        <button data-action="delete" data-id="${site.id}">
-          DELETE
-        </button>
-      `;
-
-      container.appendChild(card);
-    });
-
-    updateCountdowns();
-  }
-
-  /* ==============================================
-     COUNTDOWN DISPLAY
-  ============================================== */
-
-  function getRemaining(site) {
-    if (!site.is_running || !site.next_check_at) {
-      return null;
-    }
-
-    return Math.max(
-      0,
-      Math.ceil(
-        (new Date(site.next_check_at).getTime() - Date.now()) / 1000
-      )
-    );
-  }
-
-  function updateCountdowns() {
-    let earliest = null;
-
-    state.websites.forEach(site => {
-      const element = document.querySelector(
-        `[data-countdown="${site.id}"]`
+      toast(
+        running
+          ? "All monitors enabled. Cloud scheduler is still pending."
+          : "All monitors paused.",
+        "success"
       );
 
-      const remaining = getRemaining(site);
-
-      if (element) {
-        if (!site.is_running) {
-          element.textContent = "PAUSED";
-        } else if (remaining === 0) {
-          element.textContent = "CLOUD PENDING";
-        } else {
-          element.textContent = formatCountdown(remaining);
-        }
-      }
-
-      if (
-        remaining !== null &&
-        (earliest === null || remaining < earliest)
-      ) {
-        earliest = remaining;
-      }
-    });
-
-    if ($("global-countdown")) {
-      $("global-countdown").textContent =
-        earliest === null
-          ? "00:00:00"
-          : earliest === 0
-            ? "PENDING"
-            : formatCountdown(earliest);
-    }
-
-    if ($("next-check-label")) {
-      $("next-check-label").textContent =
-        earliest === null
-          ? "No active schedules"
-          : earliest === 0
-            ? "Waiting for cloud checker deployment"
-            : "Next scheduled website check";
-    }
-  }
-
-  /* ==============================================
-     DASHBOARD STATISTICS
-  ============================================== */
-
-  function updateDashboard() {
-    const total = state.websites.length;
-
-    const running = state.websites.filter(
-      site => site.is_running
-    ).length;
-
-    if ($("total-websites")) {
-      $("total-websites").textContent = total;
-    }
-
-    if ($("running-websites")) {
-      $("running-websites").textContent = running;
-    }
-
-    if ($("successful-checks")) {
-      $("successful-checks").textContent = state.logs.filter(
-        log => log.check_status === "success"
-      ).length;
-    }
-
-    if ($("failed-checks")) {
-      $("failed-checks").textContent = state.logs.filter(
-        log => log.check_status !== "success"
-      ).length;
-    }
-
-    if ($("cloud-status")) {
-      $("cloud-status").textContent = "NOT DEPLOYED";
-    }
-
-    if ($("scheduler-status")) {
-      $("scheduler-status").textContent = "NOT DEPLOYED";
-    }
-  }
-
-  /* ==============================================
-     DATABASE: LOAD ACTIVITY LOGS
-  ============================================== */
-
-  async function loadLogs() {
-    if (!state.user) return;
-
-    try {
-      const { data, error } = await db
-        .from("hexreload_logs")
-        .select("*")
-        .eq("user_id", state.user.id)
-        .order("checked_at", { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-
-      state.logs = data || [];
-
-      renderLogs();
-      updateDashboard();
-
     } catch (error) {
-      console.error("[HEXRELOAD] Log loading error:", error);
+      console.error(error);
+      toast(error.message || "Global update failed.", "error");
     }
   }
 
-  function renderLogs() {
-    const container = $("activity-list");
 
-    if (!container) return;
-
-    if (!state.logs.length) {
-      container.innerHTML = `
-        <div class="empty-state">
-          No cloud monitoring history yet.
-        </div>
-      `;
-
-      return;
-    }
-
-    container.innerHTML = "";
-
-    state.logs.forEach(log => {
-      const item = document.createElement("div");
-
-      item.className = "activity-item";
-
-      const date = new Date(log.checked_at).toLocaleString();
-
-      item.textContent =
-        `${log.check_status.toUpperCase()} | ` +
-        `${log.message || "Monitoring result"} | ${date}`;
-
-      container.appendChild(item);
-    });
-  }
-
-  /* ==============================================
-     WEBSITE ACTION HANDLERS
-  ============================================== */
-
-  $("add-website")?.addEventListener("click", addWebsite);
-
-  $("website-list")?.addEventListener("click", event => {
-    const button = event.target.closest("button[data-action]");
-
-    if (!button) return;
-
-    const id = button.dataset.id;
-    const action = button.dataset.action;
-
-    if (action === "toggle") {
-      const site = state.websites.find(item => item.id === id);
-
-      if (site) {
-        setWebsiteRunning(id, !site.is_running);
-      }
-    }
-
-    if (action === "edit") editWebsite(id);
-
-    if (action === "delete") deleteWebsite(id);
+  $("startAllBtn")?.addEventListener("click", () => {
+    setAllRunning(true);
   });
 
-  /* ==============================================
-     GLOBAL CONTROLS
-  ============================================== */
 
-  function createGlobalControls() {
-    if ($("global-controls")) return;
+  $("pauseAllBtn")?.addEventListener("click", () => {
+    setAllRunning(false);
+  });
 
-    const controls = document.createElement("div");
 
-    controls.id = "global-controls";
+  /* =======================================================
+     WEBSITE RENDERING
+  ======================================================= */
 
-    controls.innerHTML = `
-      <button type="button" id="start-all">
-        START ALL
-      </button>
+  function createSiteCard(site) {
+    const running = Boolean(site.is_running);
 
-      <button type="button" id="pause-all">
-        PAUSE ALL
-      </button>
+    const statusClass = running ? "running" : "paused";
+    const statusText = running ? "RUNNING" : "PAUSED";
 
-      <button type="button" id="reload-websites">
-        REFRESH LIST
-      </button>
+    const interval = Math.max(
+      MIN_INTERVAL,
+      site.interval_seconds || MIN_INTERVAL
+    );
+
+    return `
+      <article class="site-card" data-site-id="${escapeHTML(site.id)}">
+
+        <div class="site-info">
+
+          <strong>${escapeHTML(site.name)}</strong>
+
+          <small>${escapeHTML(site.url)}</small>
+
+          <span class="site-status ${statusClass}">
+            ● ${statusText}
+          </span>
+
+          <small>
+            Interval: ${formatInterval(interval)}
+          </small>
+
+          <small>
+            Last check: ${escapeHTML(formatDate(site.last_checked_at))}
+          </small>
+
+          <small>
+            Next scheduled check:
+            ${escapeHTML(formatDate(site.next_check_at))}
+          </small>
+
+        </div>
+
+        <div class="site-actions">
+
+          <button
+            type="button"
+            data-action="open"
+            data-id="${escapeHTML(site.id)}"
+          >
+            Open
+          </button>
+
+          <button
+            type="button"
+            data-action="toggle"
+            data-id="${escapeHTML(site.id)}"
+          >
+            ${running ? "Pause" : "Start"}
+          </button>
+
+          <button
+            type="button"
+            data-action="edit"
+            data-id="${escapeHTML(site.id)}"
+          >
+            Edit
+          </button>
+
+          <button
+            type="button"
+            data-action="delete"
+            data-id="${escapeHTML(site.id)}"
+          >
+            Delete
+          </button>
+
+        </div>
+
+      </article>
     `;
-
-    const list = $("website-list");
-
-    if (list) {
-      list.parentNode.insertBefore(controls, list);
-    }
-
-    $("start-all").addEventListener(
-      "click",
-      () => setAllRunning(true)
-    );
-
-    $("pause-all").addEventListener(
-      "click",
-      () => setAllRunning(false)
-    );
-
-    $("reload-websites").addEventListener(
-      "click",
-      loadWebsites
-    );
   }
 
-  $("view-all-activity")?.addEventListener(
-    "click",
-    loadLogs
-  );
 
-  /* ==============================================
-     MOBILE MENU
-  ============================================== */
+  function renderSites() {
+    const html = HEX.sites.length
+      ? HEX.sites.map(createSiteCard).join("")
+      : `
+        <div class="empty-state">
+          <div class="empty-icon">◫</div>
+          <h3>No websites added yet</h3>
+          <p>Add your first website to begin monitoring.</p>
+        </div>
+      `;
 
-  $("menu-toggle")?.addEventListener("click", () => {
-    $("sidebar")?.classList.toggle("open");
-  });
-
-  document.querySelectorAll(".nav-link").forEach(link => {
-    link.addEventListener("click", () => {
-      document.querySelectorAll(".nav-link").forEach(item => {
-        item.classList.remove("active");
-      });
-
-      link.classList.add("active");
-
-      $("sidebar")?.classList.remove("open");
-    });
-  });
-
-  /* ==============================================
-     AUTHENTICATED SESSION
-  ============================================== */
-
-  async function initializeUser(user) {
-    if (!user || !user.id) return;
-
-    if (state.user?.id === user.id) return;
-
-    state.user = user;
-
-    createGlobalControls();
-
-    await loadWebsites();
-    await loadLogs();
-
-    if (state.timer) {
-      clearInterval(state.timer);
+        if (elements.websiteList) {
+      elements.websiteList.innerHTML = html;
     }
 
-    state.timer = setInterval(updateCountdowns, 1000);
-
-    logActivity("User workspace initialized.");
-  }
-
-  document.addEventListener(
-    "hexreload:authenticated",
-    event => initializeUser(event.detail.user)
-  );
-
-  /* ==============================================
-     SESSION RECOVERY
-  ============================================== */
-
-  async function boot() {
-    try {
-      const { data, error } = await db.auth.getUser();
-
-      if (error) throw error;
-
-      if (data.user) {
-        await initializeUser(data.user);
-      }
-
-    } catch (error) {
-      console.error(
-        "[HEXRELOAD] Application initialization error:",
-        error
-      );
+    if (elements.websiteListSecondary) {
+      elements.websiteListSecondary.innerHTML = html;
     }
   }
-
-  boot();
-
-  console.log(
-    "[HEXRELOAD] Database application engine loaded."
-  );
-
-})();
